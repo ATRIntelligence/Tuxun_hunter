@@ -1,0 +1,11 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "token": "",
+  "domain_filters": ["tuxun", "chao-fan"],
+  "strict_verification": false,
+  "evidence_lookback_seconds": 120,
+  "stale_connection_seconds": 20,
+  "pano_new_round_distance_m": 500,
+  "max_body_chars": 262144
+}

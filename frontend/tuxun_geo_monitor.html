@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuxun Geo Monitor</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.href='https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
+<style>
+:root{color-scheme:dark;--bg:#08111c;--panel:rgba(12,23,37,.82);--line:rgba(148,185,218,.19);--muted:#91a5ba;--text:#e7f0fa;--cyan:#62d5e8;--green:#73e0b0;--amber:#f3c878;--red:#ff8792}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#map{position:fixed;inset:0;z-index:0;background:#142332}
+.leaflet-tile{filter:brightness(.78) saturate(.72) contrast(1.05)}.leaflet-control-attribution{background:rgba(8,17,28,.75)!important;color:#9eb0c3!important}.leaflet-control-attribution a{color:#7dcde0!important}
+.topbar{position:fixed;z-index:500;left:18px;right:18px;top:16px;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border:1px solid var(--line);border-radius:15px;background:rgba(8,17,28,.78);backdrop-filter:blur(18px);box-shadow:0 12px 40px #0005}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.3px}.brandmark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#1d526c,#153044);display:grid;place-items:center;color:var(--cyan);font-size:18px;border:1px solid #6cc9df55}.sub{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:1.2px}
+.statuses{display:flex;gap:9px;align-items:center}.pill{border:1px solid var(--line);background:#142538b8;padding:6px 10px;border-radius:99px;color:#b9cadb;font-size:11px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 10px #73e0b0}
+.panel{position:fixed;z-index:450;left:18px;top:88px;bottom:18px;width:365px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:17px;background:var(--panel);backdrop-filter:blur(20px);box-shadow:0 20px 60px #0007;overflow:hidden}
+.panelhead{padding:16px 16px 12px;border-bottom:1px solid var(--line)}.eyebrow{font-size:10px;color:var(--cyan);letter-spacing:1.7px;font-weight:700}.paneltitle{font-size:16px;font-weight:700;margin:4px 0 12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{padding:9px 10px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff0c}.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.stat span{font-size:10px;color:var(--muted)}
+.tabs{display:flex;gap:6px;padding:10px 12px 0}.tab{border:1px solid transparent;background:transparent;color:var(--muted);padding:7px 10px;border-radius:8px;font-size:11px;cursor:pointer}.tab.active{background:#173449;border-color:#3a718855;color:#d9f6ff}
+.logtools{display:flex;align-items:center;justify-content:space-between;padding:9px 14px 7px}.logtools small{color:var(--muted);font-size:10px}.btn{cursor:pointer;border:1px solid var(--line);background:#14283a;color:#cfe0ee;padding:7px 10px;border-radius:8px;font-size:11px}.btn:hover{border-color:#65cde0;color:#fff}.btn.primary{background:#16485b;border-color:#347e91;color:#dffaff}.btn.danger{color:#ffabb2}
+.logview{margin:0 12px 10px;padding:10px;border:1px solid #ffffff12;border-radius:10px;background:rgba(3,9,16,.55);overflow:auto;flex:1;min-height:120px;font:11px/1.7 "Cascadia Code",Consolas,monospace;scrollbar-width:thin;scrollbar-color:#456 transparent}
+.logline{white-space:pre-wrap;overflow-wrap:anywhere;color:#b9c9d8}.logline .time{color:#627e96}.logline.info{color:#b6d4e9}.logline.good{color:#80e2b8}.logline.warn{color:#f3c878}.logline.bad{color:#ff929d}
+.bottom{padding:10px 13px 13px;border-top:1px solid var(--line);display:flex;gap:7px;flex-wrap:wrap}
+.coordbar{position:fixed;z-index:400;right:18px;bottom:18px;max-width:min(430px,calc(100vw - 420px));padding:12px 15px;border:1px solid var(--line);border-radius:13px;background:rgba(8,17,28,.82);backdrop-filter:blur(16px);box-shadow:0 12px 35px #0006}.coordbar .label{font-size:10px;color:var(--muted);letter-spacing:1px}.coordbar strong{display:block;margin-top:3px;font-size:13px;font-variant-numeric:tabular-nums}
+.mapbadge{position:fixed;z-index:400;right:18px;top:88px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(8,17,28,.76);backdrop-filter:blur(12px);font-size:11px;color:#c4d5e5}
+.modalback{display:none;position:fixed;z-index:1000;inset:0;background:#02070dcc;backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:18px}.modalback.show{display:flex}.modal{width:min(440px,100%);background:#101d2b;border:1px solid #54718c66;border-radius:16px;padding:20px;box-shadow:0 25px 80px #0009}.modal h2{margin:0 0 5px;font-size:17px}.modal p{margin:0 0 15px;color:var(--muted);font-size:12px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:11px;color:#a9bfd2}.field input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#091522;color:var(--text);outline:none}.field input:focus{border-color:#58bfd4}.modalactions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.history{display:none;position:fixed;z-index:600;top:88px;right:18px;bottom:75px;width:min(410px,calc(100vw - 420px));overflow:auto;border:1px solid var(--line);border-radius:15px;background:rgba(10,21,34,.93);backdrop-filter:blur(18px);padding:14px;box-shadow:0 20px 60px #0008}.history.show{display:block}.historyhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.record{padding:11px;margin:8px 0;border:1px solid #ffffff13;border-radius:10px;background:#ffffff07}.record b{font-size:12px}.record small{display:block;color:var(--muted);margin-top:4px;font-size:10px}.record .actions{display:flex;gap:6px;margin-top:8px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#102033;color:#e6f0fa}.leaflet-popup-content{font-size:12px}.leaflet-popup-content a{color:#72d6e8}
+@media(max-width:720px){.topbar{left:10px;right:10px;top:10px}.statuses .pill:nth-child(2){display:none}.panel{left:10px;top:78px;bottom:10px;width:min(340px,calc(100vw - 20px));max-height:58vh}.coordbar{left:10px;right:10px;bottom:calc(58vh + 18px);max-width:none}.mapbadge{right:10px;top:auto;bottom:calc(58vh + 78px)}.history{left:10px;right:10px;top:78px;bottom:10px;width:auto}.brand .sub{display:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<header class="topbar">
+  <div class="brand"><div class="brandmark">⌖</div><div>TUXUN GEO MONITOR<div class="sub">GEOGRAPHIC INTELLIGENCE CONSOLE</div></div></div>
+  <div class="statuses"><span class="pill" id="livePill"><i class="dot"></i>DEMO MODE</span><span class="pill" id="burpStatus">BURP BRIDGE · NOT CONNECTED</span><span class="pill" id="gameStatus">GAME · IDLE</span></div>
+</header>
+<div class="mapbadge">◎ OpenStreetMap · TARGET LAYER ONLY</div>
+<aside class="panel">
+  <div class="panelhead">
+    <div class="eyebrow">LIVE MONITOR / LOCAL SESSION</div>
+    <div class="paneltitle">监视终端</div>
+    <div class="stats">
+      <div class="stat"><b id="roundCount">0</b><span>已完成轮次</span></div>
+      <div class="stat"><b id="coordCount">0</b><span>目标坐标</span></div>
+      <div class="stat"><b id="apiCount">0</b><span>已发现接口</span></div>
+    </div>
+  </div>
+  <div class="tabs"><button class="tab active" id="verboseTab">VERBOSE</button><button class="tab" id="compactTab">COMPACT</button></div>
+  <div class="logtools"><small id="logModeLabel">详细事件流 · 自动滚动</small><button class="btn" id="clearLogs">清空日志</button></div>
+  <div class="logview" id="logs" aria-live="polite"></div>
+  <div class="bottom">
+    <button class="btn primary" id="demoRound">＋ 模拟完成一轮</button>
+    <button class="btn" id="addCoord">手动添加坐标</button>
+    <button class="btn" id="historyBtn">历史记录</button>
+    <button class="btn" id="exportBtn">导出 JSON</button>
+  </div>
+</aside>
+<section class="history" id="historyPanel">
+  <div class="historyhead"><strong>本地历史记录</strong><button class="btn" id="closeHistory">关闭</button></div>
+  <div class="historyhead" style="margin-bottom:6px"><small style="color:#91a5ba;font-size:10px">筛选</small><span>
+    <button class="btn" data-filter="all">全部</button>
+    <button class="btn" data-filter="real">真实</button>
+    <button class="btn" data-filter="sim">模拟</button>
+  </span></div>
+  <div id="historyList"></div>
+  <button class="btn danger" id="clearHistory">清空全部历史</button>
+</section>
+<div class="coordbar"><div class="label">LATEST TARGET COORDINATE</div><strong id="latestCoord">等待目标坐标…</strong></div>
+<div class="modalback" id="modalBack">
+  <div class="modal">
+    <h2>添加目标坐标</h2><p>手动坐标将标记为 manual 来源；Burp 桥接数据会自动填充并标记 confidence。</p>
+    <div class="field"><label for="lat">纬度 Latitude</label><input id="lat" type="number" step="any" placeholder="例如 35.681236"></div>
+    <div class="field"><label for="lng">经度 Longitude</label><input id="lng" type="number" step="any" placeholder="例如 139.767125"></div>
+    <div class="field"><label for="note">备注（可选）</label><input id="note" type="text" placeholder="例如 Round #001"></div>
+    <div class="modalactions"><button class="btn" id="cancelModal">取消</button><button class="btn primary" id="saveCoord">保存坐标</button></div>
+  </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>if(typeof L==='undefined'){document.write('<script src="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4\/leaflet.min.js"><\/script>')}</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+if(typeof L==='undefined'){const el=$('logs');if(el)el.textContent='[错误] Leaflet 地图库加载失败（unpkg/CDN 均不可达）。请检查网络后刷新，或将 leaflet.js/css 放到本地。';return}
+const KEY='tuxun_geo_monitor_records_v1';
+let records=[];let discovered=new Set();let mode='verbose';let markerLayer;let historyFilter='all';
+const map=L.map('map',{zoomControl:false,worldCopyJump:true}).setView([25,10],2);
+L.control.zoom({position:'bottomright'}).addTo(map);
+/* 瓦片源回退链：国内网络下 OSM 官方源常不可达，tileerror 自动切换下一个 */
+const BingQuadLayer=L.TileLayer.extend({getTileUrl:function(c){let q='';for(let i=c.z;i>0;i--){let d=0;const m=1<<(i-1);if(c.x&m)d++;if(c.y&m)d+=2;q+=d}return 'https://ecn.t'+(q.length%4)+'.tiles.virtualearth.net/tiles/r'+q+'.png?g=8187&mkt=zh-cn'}});
+const tileProviders=[
+ {name:'OpenStreetMap',make:()=>L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abc',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'})},
+ {name:'Bing Roads',make:()=>new BingQuadLayer('',{maxZoom:19,attribution:'&copy; Microsoft Bing'})},
+ {name:'高德(GCJ-02)',make:()=>L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',{maxZoom:18,subdomains:['1','2','3','4'],attribution:'&copy; 高德地图（GCJ-02 坐标系，中国境内标记存在偏移）'})}
+];
+let tileIndex=0;let tileLayer=null;const tileFailed=new Set();
+function loadTiles(){
+ if(tileLayer)map.removeLayer(tileLayer);
+ const p=tileProviders[tileIndex];
+ tileLayer=p.make();
+ tileLayer.on('tileerror',()=>{
+  if(tileFailed.has(tileIndex)||tileIndex>=tileProviders.length-1)return;
+  tileFailed.add(tileIndex);tileIndex++;
+  loadTiles();
+  log('地图瓦片源 '+p.name+' 不可用，已切换到 '+tileProviders[tileIndex].name+'。','warn');
+ });
+ tileLayer.addTo(map);
+ const badge=document.querySelector('.mapbadge');if(badge)badge.textContent='◎ '+p.name+' · TARGET LAYER ONLY';
+}
+loadTiles();
+markerLayer=L.layerGroup().addTo(map);
+try{records=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(records))records=[]}catch(e){records=[]}
+function persist(){localStorage.setItem(KEY,JSON.stringify(records))}
+function stamp(){return new Date().toLocaleTimeString('zh-CN',{hour12:false})}
+function log(message,type='info',verboseOnly=false){
+ if(verboseOnly&&mode==='compact')return;
+ const el=document.createElement('div');el.className='logline '+type;
+ const t=document.createElement('span');t.className='time';t.textContent='['+stamp()+'] ';
+ el.append(t,document.createTextNode(message));$('logs').append(el);$('logs').scrollTop=$('logs').scrollHeight;
+}
+function setMode(m){mode=m;$('verboseTab').classList.toggle('active',m==='verbose');$('compactTab').classList.toggle('active',m==='compact');$('logModeLabel').textContent=m==='verbose'?'详细事件流 · 自动滚动':'关键事件 · 自动滚动';$('logs').innerHTML='';log(m==='verbose'?'Verbose 模式已启用':'Compact 模式已启用','good')}
+function isSimulated(r){return r.simulated!==undefined?r.simulated:(r.source==='manual-demo')}
+function refreshStats(){
+ const real=records.filter(r=>!isSimulated(r));
+ $('roundCount').textContent=real.length;
+ $('coordCount').textContent=real.length;
+ $('apiCount').textContent=discovered.size;
+}
+function popup(r){return `<b>目标位置 · ${r.round}</b><br>${Number(r.lat).toFixed(6)}, ${Number(r.lng).toFixed(6)}<br><span style="color:#9eb3c7">${new Date(r.time).toLocaleString()}</span>${r.confidence?'<br><span style="color:#9eb3c7">'+escapeHtml(r.confidence)+(r.source_path?' · '+escapeHtml(r.source_path):'')+'</span>':''}${r.note?'<br>'+escapeHtml(r.note):''}`}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function drawMarkers(focusId){
+ markerLayer.clearLayers();
+ records.filter(r=>r.marker!==false).forEach(r=>{const current=r.id===focusId;const unverified=r.confidence==='network_only';const m=L.circleMarker([r.lat,r.lng],{radius:current?9:6,color:current?'#8be8f3':(unverified?'#f3c878':'#75b9d1'),weight:2,fillColor:current?'#36bfd7':(unverified?'#c99a4a':'#3987a4'),fillOpacity:.9,dashArray:unverified?'4 3':null}).bindPopup(popup(r));m.addTo(markerLayer);if(current)m.openPopup()});
+}
+function focusRecord(r){map.flyTo([r.lat,r.lng],Math.max(map.getZoom(),8),{duration:1.15});drawMarkers(r.id);$('latestCoord').textContent=`${Number(r.lat).toFixed(6)}, ${Number(r.lng).toFixed(6)} · ${r.round}`}
+function addRecord(lat,lng,note='',opts={}){
+ lat=Number(lat);lng=Number(lng);if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat>90||lng < -180||lng>180){log('坐标无效：纬度范围 -90～90，经度范围 -180～180。','warn');return null}
+ const roundId=opts.roundId||'';
+ if(roundId&&records.some(r=>r.round_id===roundId)){log('重复轮次 '+roundId+'，未重复创建记录。','warn');return null}
+ const duplicate=records.find(r=>Math.abs(r.lat-lat)<1e-7&&Math.abs(r.lng-lng)<1e-7);
+ if(duplicate){log('检测到重复目标坐标，未重复创建记录。','warn');return null}
+ const r={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
+  round:roundId||('ROUND-'+String(records.length+1).padStart(3,'0')),
+  round_id:roundId||null,lat,lng,note,
+  time:new Date().toISOString(),
+  source:opts.source||'manual-demo',
+  source_path:opts.sourcePath||'',
+  confidence:opts.confidence||'manual',
+  simulated:opts.simulated!==undefined?opts.simulated:true,
+  marker:opts.marker!==undefined?opts.marker:true};
+ records.push(r);persist();
+ if(r.marker!==false){focusRecord(r)}else{refreshStats();renderHistory()}
+ if(r.marker===false)drawMarkers();
+ refreshStats();renderHistory();
+ log(`目标坐标已保存：${lat.toFixed(6)}, ${lng.toFixed(6)} · ${r.round}${isSimulated(r)?'（模拟）':'（真实）'}`,'good');
+ log('记录已写入浏览器本地存储（localStorage）。','info',true);
+ return r;
+}
+function renderHistory(){
+ const box=$('historyList');box.innerHTML='';
+ const filtered=records.filter(r=>historyFilter==='all'||(historyFilter==='real'?!isSimulated(r):isSimulated(r)));
+ if(!filtered.length){box.innerHTML='<p style="color:#91a5ba;font-size:12px">暂无历史记录。可以点击「模拟完成一轮」体验。</p>';return}
+ [...filtered].reverse().forEach(r=>{const item=document.createElement('div');item.className='record';item.innerHTML=`<b>${escapeHtml(r.round)}</b>${isSimulated(r)?' <span style="color:#f3c878;font-size:9px">[模拟]</span>':' <span style="color:#73e0b0;font-size:9px">[真实]</span>'}<small>${Number(r.lat).toFixed(6)}, ${Number(r.lng).toFixed(6)}</small><small>${new Date(r.time).toLocaleString()}</small>${(r.confidence||r.source_path)?`<small>${escapeHtml(r.confidence||'')} ${escapeHtml(r.source_path||'')}</small>`:''}<div class="actions"><button class="btn" data-focus="${r.id}">定位地图</button><button class="btn danger" data-delete="${r.id}">删除</button></div>`;box.append(item)});
+ box.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.focus);if(r)focusRecord(r)});
+ box.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{records=records.filter(x=>x.id!==b.dataset.delete);persist();refreshStats();renderHistory();drawMarkers();log('已删除一条历史坐标记录。','warn')});
+}
+function restore(){refreshStats();renderHistory();if(records.length){drawMarkers();const r=records[records.length-1];map.setView([r.lat,r.lng],8);$('latestCoord').textContent=`${r.lat.toFixed(6)}, ${r.lng.toFixed(6)} · ${r.round}`}else drawMarkers()}
+
+/* ===================== Burp 桥接 WebSocket 接入 ===================== */
+const wsUrl=(location.protocol==='http:'||location.protocol==='https:')
+ ?location.origin.replace(/^http/,'ws')+'/ws'
+ :'ws://127.0.0.1:8765/ws';
+let ws=null;let wsDelay=1000;const seenRounds=new Set();
+function setBridgeStatus(s){$('burpStatus').textContent='BURP BRIDGE · '+s}
+function handleEvent(ev){
+ switch(ev.type){
+  case 'connection_status':
+   setBridgeStatus((ev.burp||'unknown').toUpperCase());
+   $('gameStatus').textContent='GAME · '+((ev.browser==='connected')?'LINKED':'IDLE');
+   log(`连接状态：burp=${ev.burp}，browser=${ev.browser}`,'info',true);
+   break;
+  case 'log':
+   log(ev.message||'',ev.level||'info',!!ev.verbose_only);
+   break;
+  case 'api_discovered':
+   discovered.add((ev.method||'')+' '+(ev.path||''));
+   refreshStats();
+   log(`发现新接口 ${ev.method||''} ${ev.path||''}`,'info');
+   break;
+  case 'target_candidate':
+   log(`坐标候选 [${ev.role||'UNKNOWN'}] ${Number(ev.latitude).toFixed(6)}, ${Number(ev.longitude).toFixed(6)}（${ev.source?ev.source.path:''}）未验证，不上图`,'info',true);
+   break;
+  case 'game_state':
+   $('gameStatus').textContent='GAME · '+(ev.state||'IDLE');
+   log('页面状态：'+(ev.state||''),'info',true);
+   break;
+  case 'round_completed':{
+   const rid=ev.round_id||'';
+   if(rid&&seenRounds.has(rid)){log('重复轮次 '+rid+'，已忽略。','warn');break}
+   const t=ev.target||{};const verified=(ev.confidence==='verified');
+   const rec=addRecord(t.latitude,t.longitude,ev.source?ev.source.path:'',{
+    roundId:rid,source:'burp-bridge',
+    sourcePath:ev.source?`${ev.source.method||''} ${ev.source.path||''}`:'',
+    confidence:ev.confidence||'verified',simulated:false,marker:true});
+   if(rec){if(rid)seenRounds.add(rid);if(!verified)log(`轮次 ${rid} 未经双重验证（${ev.confidence}），以橙色未验证样式上图。`,'warn')}
+   break;}
+  default:
+   log('未处理事件类型：'+(ev.type||'?'),'info',true);
+ }
+}
+function connectWS(){
+ try{ws=new WebSocket(wsUrl)}catch(e){setTimeout(connectWS,wsDelay);return}
+ ws.onopen=()=>{wsDelay=1000;$('livePill').innerHTML='<i class="dot"></i>LIVE MODE';setBridgeStatus('LINKED');log('已连接本地后端 WebSocket。','good')};
+ ws.onmessage=e=>{try{handleEvent(JSON.parse(e.data))}catch(err){log('事件解析失败：'+err,'warn',true)}};
+ ws.onclose=()=>{$('livePill').innerHTML='<i class="dot" style="background:#f3c878;box-shadow:0 0 10px #f3c878"></i>DEMO MODE';setBridgeStatus('NOT CONNECTED');log('与后端连接断开，'+Math.round(wsDelay/1000)+' 秒后重连…','warn');setTimeout(connectWS,wsDelay);wsDelay=Math.min(wsDelay*2,15000)};
+ ws.onerror=()=>{try{ws.close()}catch(e){}};
+}
+
+$('verboseTab').onclick=()=>setMode('verbose');$('compactTab').onclick=()=>setMode('compact');
+$('clearLogs').onclick=()=>{$('logs').innerHTML='';log('日志面板已清空。','info')};
+$('demoRound').onclick=()=>{const samples=[[35.681236,139.767125,'Tokyo Station demo'],[48.858370,2.294481,'Paris landmark demo'],[-33.856784,151.215297,'Sydney demo'],[40.689247,-74.044502,'New York demo'],[51.500729,-0.124625,'London demo']];const s=samples[records.length%samples.length];log('检测到模拟 RESULT 页面状态（模拟数据，不计入真实统计）。','warn');log('关联网络响应：demo-response-'+String(records.length+1).padStart(3,'0'),'info',true);log('坐标语义判定：TARGET（演示数据）。','info',true);addRecord(s[0],s[1],s[2],{source:'demo-sim',simulated:true});discovered.add('/api/demo/game/result');refreshStats();};
+$('addCoord').onclick=()=>{$('modalBack').classList.add('show');$('lat').focus()};
+$('cancelModal').onclick=()=>$('modalBack').classList.remove('show');
+$('modalBack').onclick=e=>{if(e.target===$('modalBack'))$('modalBack').classList.remove('show')};
+$('saveCoord').onclick=()=>{addRecord($('lat').value,$('lng').value,$('note').value,{source:'manual',simulated:false});$('modalBack').classList.remove('show');$('lat').value='';$('lng').value='';$('note').value=''};
+$('historyBtn').onclick=()=>{$('historyPanel').classList.add('show');renderHistory()};
+$('closeHistory').onclick=()=>$('historyPanel').classList.remove('show');
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{historyFilter=b.dataset.filter;renderHistory()});
+$('clearHistory').onclick=()=>{if(confirm('确定清空全部本地历史记录吗？此操作不可撤销。')){records=[];persist();refreshStats();renderHistory();drawMarkers();$('latestCoord').textContent='等待目标坐标…';log('全部历史记录已清空。','warn')}};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'Tuxun Geo Monitor',version:2,exportedAt:new Date().toISOString(),records},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tuxun-geo-monitor-records.json';a.click();URL.revokeObjectURL(url);log('历史记录 JSON 导出完成。','good')};
+restore();
+connectWS();
+log('Tuxun Geo Monitor 前端已启动。','good');
+log('正在连接本地后端（127.0.0.1:8765）…','info');
+log('历史数据保存在当前浏览器的 localStorage。','info',true);
+})();
+</script>
+</body>
+</html>

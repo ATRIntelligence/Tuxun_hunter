@@ -1,0 +1,7 @@
+{
+  "backend_url": "http://127.0.0.1:8765/ingest/burp",
+  "token": "REPLACE_WITH_BACKEND_TOKEN",
+  "domain_filters": ["tuxun", "chao-fan"],
+  "capture_response_max_bytes": 262144,
+  "capture_request_max_bytes": 65536
+}
